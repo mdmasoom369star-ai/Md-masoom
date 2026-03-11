@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Train Assistant — Indian Railways</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#06090f;--s1:#0a0f1a;--s2:#0d1423;
+  --card:#101825;--card2:#131f2e;
+  --border:rgba(255,255,255,0.07);
+  --or:#f97316;--cy:#22d3ee;--gn:#10b981;
+  --rd:#ef4444;--pu:#a855f7;--gd:#fbbf24;
+  --tx:#e2e8f0;--mt:#64748b;--dm:#1e293b;
+  --user-bg:linear-gradient(135deg,#1d4ed8,#2563eb);
+  --bot-bg:#101825;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);color:var(--tx);
+  font-family:'Outfit',sans-serif;
+  display:flex;flex-direction:column;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 40% at 50% 0%,rgba(249,115,22,.06),transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── HEADER ───────────────────────── */
+.hdr{
+  background:rgba(6,9,15,.97);
+  border-bottom:2px solid var(--or);
+  padding:0;z-index:100;flex-shrink:0;
+  box-shadow:0 4px 32px rgba(249,115,22,.2);
+}
+.hdr-inner{
+  max-width:900px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.bot-avatar{
+  width:46px;height:46px;border-radius:14px;
+  background:linear-gradient(135deg,var(--or),#ef4444);
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+  box-shadow:0 4px 16px rgba(249,115,22,.4);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 4px 16px rgba(249,115,22,.4);}
+  50%{box-shadow:0 4px 28px rgba(249,115,22,.7);}}
+.bname{font-size:17px;font-weight:800;color:#fff;line-height:1;}
+.bstatus{
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;color:var(--gn);margin-top:3px;
+}
+.green-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--gn);
+  animation:blink 1.5s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+.hdr-right{
+  display:flex;align-items:center;gap:10px;
+}
+.arch-btn{
+  padding:6px 14px;
+  background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--mt);font-family:'Outfit',sans-serif;
+  font-size:11px;font-weight:600;cursor:pointer;
+  letter-spacing:1px;transition:all .2s;
+}
+.arch-btn:hover{color:var(--cy);border-color:rgba(34,211,238,.3);}
+
+/* ── INTENT CHIPS ─────────────────── */
+.intent-bar{
+  background:var(--s1);border-bottom:1px solid var(--border);
+  padding:8px 20px;flex-shrink:0;
+  max-width:100%;overflow-x:auto;
+}
+.intent-bar::-webkit-scrollbar{height:0;}
+.intent-inner{
+  max-width:900px;margin:0 auto;
+  display:flex;gap:8px;white-space:nowrap;
+}
+.qbtn{
+  padding:6px 14px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  background:rgba(255,255,255,.04);
+  color:var(--mt);
+  font-family:'Outfit',sans-serif;
+  font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+  white-space:nowrap;
+}
+.qbtn:hover{background:var(--or);color:#fff;border-color:var(--or);}
+
+/* ── CHAT WINDOW ──────────────────── */
+.chat-wrap{
+  flex:1;overflow:hidden;
+  display:flex;flex-direction:column;
+  max-width:900px;width:100%;margin:0 auto;
+  position:relative;z-index:1;
+}
+.chat-msgs{
+  flex:1;overflow-y:auto;
+  padding:20px 20px 10px;
+  display:flex;flex-direction:column;gap:16px;
+  scroll-behavior:smooth;
+}
+.chat-msgs::-webkit-scrollbar{width:4px;}
+.chat-msgs::-webkit-scrollbar-track{background:transparent;}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--dm);border-radius:4px;}
+
+/* ── MESSAGES ─────────────────────── */
+.msg-row{display:flex;gap:10px;align-items:flex-end;animation:msgIn .3s ease both;}
+@keyframes msgIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.msg-row.user{flex-direction:row-reverse;}
+
+.avatar{
+  width:32px;height:32px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.avatar.bot{background:linear-gradient(135deg,var(--or),#ef4444);}
+.avatar.user{background:linear-gradient(135deg,#1d4ed8,#7c3aed);}
+
+.bubble{
+  max-width:72%;padding:12px 16px;
+  border-radius:16px;line-height:1.6;
+  font-size:14px;
+}
+.bubble.bot{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-bottom-left-radius:4px;
+  color:var(--tx);
+}
+.bubble.user{
+  background:var(--user-bg);
+  border-bottom-right-radius:4px;
+  color:#fff;
+}
+.msg-time{
+  font-size:10px;color:var(--mt);
+  margin-top:4px;
+  text-align:right;
+}
+.msg-row.user .msg-time{text-align:left;}
+
+/* ── RESULT CARDS inside bubble ────── */
+.rc{
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:12px 14px;
+  margin-top:10px;
+}
+.rc-row{
+  display:flex;justify-content:space-between;
+  align-items:center;padding:5px 0;
+  border-bottom:1px solid rgba(255,255,255,.05);
+  font-size:13px;
+}
+.rc-row:last-child{border-bottom:none;}
+.rc-lbl{color:var(--mt);font-size:11px;}
+.rc-val{color:#fff;font-weight:600;}
+.rc-val.gn{color:var(--gn);}
+.rc-val.or{color:var(--or);}
+.rc-val.rd{color:var(--rd);}
+.rc-val.cy{color:var(--cy);}
+
+.badge-sm{
+  padding:2px 8px;border-radius:10px;
+  font-size:10px;font-weight:700;letter-spacing:1px;
+}
+.b-on{background:rgba(16,185,129,.15);color:var(--gn);}
+.b-late{background:rgba(249,115,22,.15);color:var(--or);}
+.b-cancel{background:rgba(239,68,68,.15);color:var(--rd);}
+
+.train-list-item{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:10px;padding:10px 12px;
+  margin-top:8px;
+}
+.tli-name{font-size:14px;font-weight:700;color:#fff;}
+.tli-meta{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap;}
+.tli-chip{font-size:11px;color:var(--mt);}
+.tli-chip span{color:#fff;font-weight:600;}
+
+/* ── TYPING INDICATOR ─────────────── */
+.typing{display:flex;gap:5px;align-items:center;padding:4px 2px;}
+.typing span{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--mt);
+  animation:tdot 1.2s ease-in-out infinite;
+}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+
+/* ── INPUT BAR ────────────────────── */
+.input-bar{
+  padding:14px 20px;
+  background:rgba(6,9,15,.97);
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.input-inner{
+  max-width:900px;margin:0 auto;
+  display:flex;gap:10px;align-items:center;
+}
+.chat-input{
+  flex:1;
+  padding:12px 18px;
+  background:var(--card2);
+  border:1px solid var(--border);
+  border-radius:24px;
+  color:var(--tx);
+  font-family:'Outfit',sans-serif;
+  font-size:14px;outline:none;
+  transition:border .2s;
+}
+.chat-input:focus{border-color:rgba(249,115,22,.4);}
+.chat-input::placeholder{color:var(--mt);}
+.send-btn{
+  width:46px;height:46px;border-radius:50%;
+  background:linear-gradient(135deg,var(--or),#ef4444);
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:all .2s;flex-shrink:0;
+}
+.send-btn:hover{transform:scale(1.08);box-shadow:0 4px 16px rgba(249,115,22,.5);}
+.send-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+/* ── ARCHITECTURE OVERLAY ─────────── */
+.arch-overlay{
+  position:fixed;inset:0;z-index:999;
+  background:rgba(0,0,0,.85);backdrop-filter:blur(8px);
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.arch-overlay.show{display:flex;}
+.arch-box{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:28px;max-width:680px;width:100%;
+  max-height:85vh;overflow-y:auto;
+  position:relative;
+}
+.arch-close{
+  position:absolute;top:16px;right:16px;
+  background:var(--dm);border:none;
+  color:var(--mt);font-size:20px;
+  width:32px;height:32px;border-radius:8px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.arch-close:hover{color:#fff;}
+.arch-title{
+  font-size:18px;font-weight:800;color:#fff;
+  margin-bottom:20px;
+}
+.flow-box{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:12px;padding:16px;
+  font-family:'Space Mono',monospace;
+  font-size:11px;color:var(--cy);
+  line-height:2;margin-bottom:16px;
+  white-space:pre;overflow-x:auto;
+}
+.stack-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.stack-item{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:10px;padding:12px;
+}
+.sl{font-size:10px;color:var(--mt);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.sv{font-size:13px;font-weight:700;color:#fff;}
+
+@media(max-width:500px){
+  .bubble{max-width:88%;}
+  .stack-grid{grid-template-columns:1fr;}
+  .hdr-right{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-inner">
+    <div class="brand">
+      <div class="bot-avatar">🤖</div>
+      <div>
+        <div class="bname">AI Train Assistant</div>
+        <div class="bstatus"><div class="green-dot"></div>Live · Indian Railways · Claude AI</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <button class="arch-btn" onclick="toggleArch()">⚙️ Architecture</button>
+    </div>
+  </div>
+</div>
+
+<!-- QUICK BUTTONS -->
+<div class="intent-bar">
+  <div class="intent-inner">
+    <button class="qbtn" onclick="quickSend('Where is train 12301 now?')">📍 Train Status</button>
+    <button class="qbtn" onclick="quickSend('Check PNR 4521896730')">🎫 PNR Check</button>
+    <button class="qbtn" onclick="quickSend('Trains from Patna to Delhi')">🔍 Train Search</button>
+    <button class="qbtn" onclick="quickSend('Route of train 12951')">🗺️ Train Route</button>
+    <button class="qbtn" onclick="quickSend('Next station of train 13166')">🚉 Next Station</button>
+    <button class="qbtn" onclick="quickSend('Schedule of Rajdhani Express')">📅 Schedule</button>
+    <button class="qbtn" onclick="quickSend('Rajdhani Express ka platform kya hai New Delhi mein?')">🏟️ Platform</button>
+    <button class="qbtn" onclick="quickSend('Vande Bharat Express kab aayegi Delhi se Varanasi?')">⚡ Vande Bharat</button>
+  </div>
+</div>
+
+<!-- CHAT WINDOW -->
+<div class="chat-wrap">
+  <div class="chat-msgs" id="msgs">
+
+    <!-- Welcome message -->
+    <div class="msg-row">
+      <div class="avatar bot">🤖</div>
+      <div>
+        <div class="bubble bot">
+          <strong style="color:var(--or)">🚂 Namaste! Main AI Train Assistant hoon.</strong><br><br>
+          Aap mujhse puch sakte hain:<br>
+          <span style="color:var(--cy)">📍</span> <strong>Train ki live location</strong> — "Where is train 12301?"<br>
+          <span style="color:var(--cy)">🎫</span> <strong>PNR Status</strong> — "Check PNR 4521896730"<br>
+          <span style="color:var(--cy)">🔍</span> <strong>Trains dhundho</strong> — "Trains from Delhi to Mumbai"<br>
+          <span style="color:var(--cy)">🗺️</span> <strong>Train route</strong> — "Route of 12951"<br>
+          <span style="color:var(--cy)">📅</span> <strong>Schedule</strong> — "Rajdhani time table"<br><br>
+          <span style="color:var(--gn)">Hindi ya English — dono mein puchh sakte hain! 😊</span>
+        </div>
+        <div class="msg-time" id="welcome-time"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INPUT -->
+  <div class="input-bar">
+    <div class="input-inner">
+      <input class="chat-input" id="chatInput"
+        placeholder="Koi bhi sawaal puchein... jaise 'Where is train 12301?' ya 'Check PNR 4521896730'"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}">
+      <button class="send-btn" id="sendBtn" onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- ARCHITECTURE OVERLAY -->
+<div class="arch-overlay" id="archOverlay">
+  <div class="arch-box">
+    <button class="arch-close" onclick="toggleArch()">✕</button>
+    <div class="arch-title">⚙️ Chatbot Architecture</div>
+
+    <div class="flow-box">User Input
+    │
+    ▼
+Intent Detection Layer
+(Train Status / PNR / Search / Route)
+    │
+    ▼
+Claude AI NLP Engine
+(Web Search Enabled)
+    │
+    ▼
+Railway Data Fetch
+(NTES / IRCTC / RailYatri)
+    │
+    ▼
+Response Formatter
+    │
+    ▼
+Chat Reply</div>
+
+    <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--mt);margin-bottom:12px">INTENT DETECTION RULES:</div>
+    <div style="background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;line-height:2;margin-bottom:16px">
+      <span style="color:var(--cy)">train + number</span> → Train Live Status<br>
+      <span style="color:var(--gd)">PNR + 10digits</span> → PNR Status Check<br>
+      <span style="color:var(--gn)">from + to / between</span> → Train Search<br>
+      <span style="color:var(--pu)">route / schedule</span> → Route Info<br>
+      <span style="color:var(--or)">next station / kahan</span> → Live Location<br>
+      <span style="color:var(--pk,#ec4899)">platform / arrival</span> → Station Board
+    </div>
+
+    <div style="font-family:'Space Mono',monospace;font-size:11px;color:var(--mt);margin-bottom:12px">DEPLOYMENT STACK:</div>
+    <div class="stack-grid">
+      <div class="stack-item"><div class="sl">Frontend</div><div class="sv">HTML + CSS + JS</div></div>
+      <div class="stack-item"><div class="sl">AI Engine</div><div class="sv">Claude Sonnet AI</div></div>
+      <div class="stack-item"><div class="sl">Data Source</div><div class="sv">Web Search (Live)</div></div>
+      <div class="stack-item"><div class="sl">NLP</div><div class="sv">Intent Detection</div></div>
+      <div class="stack-item"><div class="sl">Railway APIs</div><div class="sv">NTES, IRCTC, RailYatri</div></div>
+      <div class="stack-item"><div class="sl">Response</div><div class="sv">Structured Cards</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CLOCK ────────────────────────────
+function nowTime(){
+  return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'});
+}
+document.getElementById('welcome-time').textContent = nowTime();
+
+// ── ARCHITECTURE TOGGLE ──────────────
+function toggleArch(){
+  document.getElementById('archOverlay').classList.toggle('show');
+}
+
+// ── INTENT DETECTION ─────────────────
+function detectIntent(msg){
+  const m = msg.toLowerCase();
+  // Train number extraction
+  const trainMatch = m.match(/\b(1[0-9]{4})\b/);
+  // PNR extraction
+  const pnrMatch = m.match(/\b\d{10}\b/);
+  // Station pair
+  const fromTo = m.match(/from\s+(.+?)\s+to\s+(.+?)(?:\s|$)/i) ||
+                 m.match(/(.+?)\s+se\s+(.+?)\s+(?:train|gaadi)/i) ||
+                 m.match(/between\s+(.+?)\s+and\s+(.+?)(?:\s|$)/i);
+
+  if(pnrMatch && (m.includes('pnr') || m.includes('check') || m.includes('booking')))
+    return {type:'pnr', pnr: pnrMatch[0]};
+
+  if(trainMatch && (m.includes('route') || m.includes('schedule') || m.includes('time table') || m.includes('timetable')))
+    return {type:'route', train: trainMatch[0]};
+
+  if(trainMatch)
+    return {type:'status', train: trainMatch[0]};
+
+  if(fromTo)
+    return {type:'search', from: fromTo[1].trim(), to: fromTo[2].trim()};
+
+  if(m.includes('pnr'))
+    return {type:'pnr_prompt'};
+
+  // Named train
+  const namedTrains = ['rajdhani','shatabdi','vande bharat','duronto','humsafar','gatimaan','tejas','amrit bharat','garib rath','sitamarhi express','mithila express'];
+  for(const nt of namedTrains){
+    if(m.includes(nt)){
+      if(m.includes('route') || m.includes('schedule') || m.includes('stops'))
+        return {type:'route_named', name: nt};
+      if(m.includes('from') || m.includes('to') || m.includes('se'))
+        return {type:'search_named', name: nt};
+      return {type:'status_named', name: nt};
+    }
+  }
+
+  // Station board
+  if(m.includes('platform') || m.includes('arriving') || m.includes('aayegi') || m.includes('aayega'))
+    return {type:'station_board'};
+
+  return {type:'general'};
+}
+
+// ── BUILD SYSTEM PROMPT by INTENT ────
+function buildSystemPrompt(intent){
+  const base = `You are an AI Train Assistant for Indian Railways. You help users with real-time railway information.
+Search the web for the latest information from NTES (ntes.in), IRCTC, RailYatri, indianrail.gov.in, Trainman.
+Always reply in Hinglish (mix of Hindi + English). Be conversational and friendly.
+Use emojis for clarity. Keep answers concise but complete.
+NEVER say "visit website" — give ALL info directly in your reply.`;
+
+  switch(intent.type){
+    case 'status':
+    case 'status_named':
+      return base + `\n\nFormat your response EXACTLY like this after searching:
+🚂 Train Name (Number)
+━━━━━━━━━━━━━━━━━━━
+📍 Current Station: [name]
+🚉 Next Station: [name]  
+⏰ Expected at Next: [time]
+⏱️ Delay: [X minutes / On Time]
+🏁 Destination: [name]
+🕐 Expected Arrival: [time]
+━━━━━━━━━━━━━━━━━━━
+📊 Status: [Running/Late/Cancelled]
+If any data unavailable, say "Data updating..."`;
+
+    case 'pnr':
+      return base + `\n\nFormat your PNR response EXACTLY like this:
+🎫 PNR: ${intent.pnr||'XXXXXXXXXX'}
+━━━━━━━━━━━━━━━━━━━
+🚂 Train: [Name + Number]
+📅 Journey Date: [date]
+🛫 From: [station] at [time]
+🛬 To: [station] at [time]
+🪑 Class: [class]
+━━━━━━━━━━━━━━━━━━━
+👤 Passenger 1: [CONFIRMED/RAC/WL-X] — Coach [X] Berth [X]
+👤 Passenger 2: [if any]
+━━━━━━━━━━━━━━━━━━━
+📋 Chart Status: [Prepared/Not Prepared]`;
+
+    case 'search':
+      return base + `\n\nUser wants trains from "${intent.from}" to "${intent.to}". Search and list top 5 trains.
+Format EACH train like:
+━━━━━━━━━━━━━━━━━━━
+🚂 [Number] [Train Name]
+🕐 Departs: [time] | Arrives: [time] | ⏱️ [duration]
+📅 Days: [running days]
+🪑 Classes: [available classes]
+💰 Fare: ~₹[amount] (Sleeper) | ~₹[amount] (3AC)
+🎫 Availability: [seats/WL]
+━━━━━━━━━━━━━━━━━━━
+Show 3-5 trains maximum.`;
+
+    case 'route':
+    case 'route_named':
+      return base + `\n\nUser wants the route/schedule of a train. Search and provide:
+🚂 [Train Name + Number]
+━━━━━━━━━━━━━━━━━━━
+🏁 Route: [Origin] → [Destination]
+📏 Distance: [km] | ⏱️ Duration: [time]
+📅 Runs: [days]
+━━━━━━━━━━━━━━━━━━━
+📍 MAJOR STOPS:
+[Stn Name] — Arr: [time] | Dep: [time]
+(list 6-8 major stations)
+━━━━━━━━━━━━━━━━━━━
+🪑 Classes: [all classes]`;
+
+    case 'station_board':
+      return base + `\n\nProvide station arrival board information. List upcoming trains at the mentioned station with:
+🚂 Train Name + Number
+🕐 Scheduled Arrival | Actual (if delayed)
+🚉 Platform Number
+📊 Status (On Time / Delayed X min)
+Show 5-7 upcoming trains.`;
+
+    default:
+      return base + `\n\nAnswer the user's railway question conversationally. Search web for accurate info. Give structured, clear answer with relevant emojis. Include train numbers, times, and practical details.`;
+  }
+}
+
+// ── ADD MESSAGE ───────────────────────
+function addMsg(role, html, time){
+  const msgs = document.getElementById('msgs');
+  const isUser = role === 'user';
+  const div = document.createElement('div');
+  div.className = \`msg-row \${isUser?'user':''}\`;
+  div.innerHTML = \`
+    <div class="avatar \${isUser?'user':'bot'}">\${isUser?'👤':'🤖'}</div>
+    <div>
+      <div class="bubble \${isUser?'user':'bot'}">\${html}</div>
+      <div class="msg-time">\${time||nowTime()}</div>
+    </div>\`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+// ── TYPING INDICATOR ──────────────────
+function showTyping(){
+  const msgs = document.getElementById('msgs');
+  const div = document.createElement('div');
+  div.className = 'msg-row';
+  div.id = 'typing-indicator';
+  div.innerHTML = \`
+    <div class="avatar bot">🤖</div>
+    <div>
+      <div class="bubble bot">
+        <div class="typing">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>\`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function hideTyping(){
+  const t = document.getElementById('typing-indicator');
+  if(t) t.remove();
+}
+
+// ── INTENT LABEL ─────────────────────
+function intentLabel(intent){
+  const labels = {
+    status:'🔍 Train Status', pnr:'🎫 PNR Status',
+    search:'🔍 Train Search', route:'🗺️ Route Info',
+    route_named:'🗺️ Route Info', status_named:'🔍 Train Status',
+    search_named:'🔍 Train Search', station_board:'🚉 Station Board',
+    pnr_prompt:'🎫 PNR Check', general:'💬 General Query'
+  };
+  return labels[intent.type] || '💬 Query';
+}
+
+// ── FORMAT AI RESPONSE ────────────────
+function formatResponse(text){
+  // Bold headers
+  text = text.replace(/\\*\\*(.*?)\\*\\*/g,'<strong style="color:var(--cy)">$1</strong>');
+  text = text.replace(/\\*(.*?)\\*/g,'<em>$1</em>');
+  // Highlight On Time
+  text = text.replace(/\\b(On Time|समय पर)\\b/g,'<span class="badge-sm b-on">✅ On Time</span>');
+  // Highlight delays
+  text = text.replace(/(\\d+)\\s*minutes?\\s*(late|delay|laat)/gi,'<span class="badge-sm b-late">⏱️ $1 min late</span>');
+  text = text.replace(/\\b(Cancelled|Cancel|रद्द)\\b/gi,'<span class="badge-sm b-cancel">❌ Cancelled</span>');
+  // Highlight times
+  text = text.replace(/\\b(\\d{1,2}:\\d{2})\\b/g,'<span style="color:var(--gd);font-weight:600">$1</span>');
+  // Lines
+  text = text.replace(/━+/g,'<hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:8px 0">');
+  // Newlines
+  text = text.replace(/\\n/g,'<br>');
+  return text;
+}
+
+// ── CLAUDE API CALL ───────────────────
+async function callClaude(userMsg, systemPrompt){
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model:'claude-sonnet-4-20250514',
+      max_tokens:1000,
+      tools:[{type:'web_search_20250305',name:'web_search'}],
+      system: systemPrompt,
+      messages:[{role:'user',content:userMsg}]
+    })
+  });
+  if(!res.ok) throw new Error('API Error: '+res.status);
+  const data = await res.json();
+  if(data.error) throw new Error(data.error.message);
+  return data.content.filter(b=>b.type==='text').map(b=>b.text).join('\\n').trim();
+}
+
+// ── SEND MESSAGE ──────────────────────
+let isProcessing = false;
+
+async function sendMsg(){
+  if(isProcessing) return;
+  const inp = document.getElementById('chatInput');
+  const msg = inp.value.trim();
+  if(!msg) return;
+
+  inp.value = '';
+  isProcessing = true;
+  document.getElementById('sendBtn').disabled = true;
+
+  // User bubble
+  addMsg('user', escHtml(msg));
+
+  // Detect intent
+  const intent = detectIntent(msg);
+  const intentText = intentLabel(intent);
+
+  // Show typing with intent chip
+  const msgs = document.getElementById('msgs');
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'msg-row';
+  typingDiv.id = 'typing-indicator';
+  typingDiv.innerHTML = \`
+    <div class="avatar bot">🤖</div>
+    <div>
+      <div class="bubble bot">
+        <div style="font-size:10px;color:var(--cy);letter-spacing:1px;margin-bottom:8px">\${intentText} • Web search kar raha hoon...</div>
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    </div>\`;
+  msgs.appendChild(typingDiv);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try{
+    const systemPrompt = buildSystemPrompt(intent);
+    // Build query based on intent
+    let query = msg;
+    if(intent.type === 'status' && intent.train)
+      query = \`Indian Railways train number \${intent.train} current live status - where is it now, current station, next station, delay, expected arrival time\`;
+    else if(intent.type === 'pnr' && intent.pnr)
+      query = \`Indian Railways PNR status check for PNR number \${intent.pnr}\`;
+    else if(intent.type === 'search')
+      query = \`All trains from \${intent.from} to \${intent.to} Indian Railways schedule timings availability 2025\`;
+    else if(intent.type === 'route' && intent.train)
+      query = \`Train \${intent.train} complete route schedule all stations arrival departure time Indian Railways\`;
+
+    const reply = await callClaude(query, systemPrompt);
+
+    typingDiv.remove();
+    addMsg('bot', formatResponse(reply));
+
+  } catch(e){
+    typingDiv.remove();
+    addMsg('bot', \`<span style="color:var(--rd)">❌ Kuch problem aa gayi.</span><br><br>
+      <span style="color:var(--mt)">Error: \${e.message}</span><br><br>
+      Kripya thodi der baad phir try karein.\`);
+  }
+
+  isProcessing = false;
+  document.getElementById('sendBtn').disabled = false;
+  inp.focus();
+}
+
+function quickSend(msg){
+  document.getElementById('chatInput').value = msg;
+  sendMsg();
+}
+
+function escHtml(t){
+  return (t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// focus on load
+document.getElementById('chatInput').focus();
+</script>
+</body>
+</html>

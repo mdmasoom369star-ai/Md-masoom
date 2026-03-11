@@ -1,0 +1,5 @@
+{
+  "name": "Star Chat",
+  "description": "A sleek, modern AI chatbot named Star, powered by Gemini for fast and intelligent conversations.",
+  "requestFramePermissions": ["microphone"]
+}
